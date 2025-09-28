@@ -1,0 +1,147 @@
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mashari Market Orders</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background-color: #fefefe;
+    }
+    h2 {
+      margin-top: 30px;
+    }
+    input {
+      margin: 5px;
+      padding: 8px;
+      width: 200px;
+    }
+    button {
+      padding: 8px 12px;
+      margin: 5px;
+      cursor: pointer;
+    }
+    .order {
+      background: #f0f0f0;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .delivered {
+      background: #d4ffd4;
+      text-decoration: line-through;
+    }
+    #deletedMessage {
+      background-color: #ddd;
+      padding: 10px;
+      margin-bottom: 20px;
+      border-radius: 5px;
+      font-weight: bold;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Place an Order</h2>
+  <input type="text" id="customerName" placeholder="رقم الشقة/AP number">
+  <input type="text" id="items" placeholder="Items اشياء(EX: bread,milk مثال :عيش و لبن)">
+  <button onclick="placeOrder()">Submit Order سلم الطلب</button>
+
+  <h2>Worker View</h2>
+  <button onclick="deleteAllOrders()" style="background-color: red; color: white;">🗑️ Delete All Orders</button>
+
+  <div id="deletedMessage"></div>
+  <div id="orders"></div>
+
+  <script>
+    function placeOrder() {
+      const name = document.getElementById('customerName').value.trim();
+      const items = document.getElementById('items').value.trim();
+      if (!name || !items) return;
+
+      const time = new Date().toLocaleTimeString();
+      const order = {
+        id: Date.now(),
+        name,
+        items,
+        time,
+        delivered: false
+      };
+
+      const allOrders = JSON.parse(localStorage.getItem('orders') || '[]');
+      allOrders.push(order);
+      localStorage.setItem('orders', JSON.stringify(allOrders));
+      displayOrders();
+      document.getElementById('customerName').value = '';
+      document.getElementById('items').value = '';
+    }
+
+    function markDelivered(id) {
+      const allOrders = JSON.parse(localStorage.getItem('orders') || '[]');
+      const updatedOrders = allOrders.map(order =>
+        order.id === id ? { ...order, delivered: true } : order
+      );
+      localStorage.setItem('orders', JSON.stringify(updatedOrders));
+      displayOrders();
+
+      setTimeout(() => {
+        const order = updatedOrders.find(o => o.id === id);
+        showDeletedMessage(order.name);
+        removeOrder(id);
+      }, 15000);
+    }
+
+    function removeOrder(id) {
+      const allOrders = JSON.parse(localStorage.getItem('orders') || '[]');
+      const filteredOrders = allOrders.filter(order => order.id !== id);
+      localStorage.setItem('orders', JSON.stringify(filteredOrders));
+      displayOrders();
+    }
+
+    function deleteAllOrders() {
+      localStorage.removeItem('orders');
+      displayOrders();
+      showDeletedMessage("All orders");
+    }
+
+    function showDeletedMessage(name) {
+      const msg = document.getElementById('deletedMessage الرسالة قد مسحت');
+      msg.innerText = `🗂️ "${name}" has been deleted`;
+      msg.style.display = 'block';
+      setTimeout(() => {
+        msg.style.display = 'none';
+      }, 4000); // Clear after 4 seconds
+    }
+
+    function displayOrders() {
+      const ordersDiv = document.getElementById('orders');
+      ordersDiv.innerHTML = '';
+      const allOrders = JSON.parse(localStorage.getItem('orders') || '[]');
+
+      allOrders.forEach(order => {
+        const div = document.createElement('div');
+        div.className = 'order' + (order.delivered ? ' delivered' : '');
+        div.innerHTML = `<span>🛒 ${order.name} ordered: ${order.items} at ${order.time}${order.delivered ? ' ✅ Delivered' : ''}</span>`;
+
+        if (!order.delivered) {
+          const btn = document.createElement('button');
+          btn.innerText = 'Mark Delivered';
+          btn.onclick = () => markDelivered(order.id);
+          div.appendChild(btn);
+        }
+
+        ordersDiv.appendChild(div);
+      });
+    }
+
+    displayOrders();
+  </script>
+
+</body>
+</html>
